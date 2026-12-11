@@ -160,28 +160,40 @@ abstract class GameApiController<T : IUserData>(val name: String, userDataClass:
         return if (isHighest) user.highestRating else user.playerRating;
     }
 
+    open fun bestScoresForRanks(card: Card, plays: List<IGenericGamePlaylog>): List<ChartBest> =
+        plays.groupBy { it.musicId to it.level }
+            .map { (key, list) -> ChartBest(key.first, key.second, list.maxOf { it.achievement }) }
+
+    open fun formatLevelBucket(lvl: Double): String {
+        val scaled = kotlin.math.round(lvl * 10).toInt()
+        val major = scaled / 10
+        val minor = scaled % 10
+        return if (major >= 9 && minor >= 5) "${major}+" else "$major"
+    }
+
     fun genericUserSummary(card: Card, ratingComp: Map<String, String>, rival: Boolean? = null, favorites: List<Int>? = null): GenericGameSummary {
         // Summary values: total plays, player rating, server-wide ranking
         // number of each rank, max combo, number of full combo, number of all perfect
         val user = userDataRepo.findByCard(card) ?: (404 - "Game data not found")
         val plays = playlogRepo.findByUserCardExtId(card.extId)
+        val bestScores = bestScoresForRanks(card, plays)
 
         // Detailed ranks: Find the number of each rank in each level category
         // map<level, map<rank, count>>
         val rankMap = shownRanks.associate { (_, v) -> v to 0 }
-        val detailedRanks = HashMap<Int, MutableMap<String, Int>>()
-        plays.forEach { play ->
-            val lvl = musicMapping[play.musicId]?.notes?.getOrNull(if (play.level == 10) 0 else play.level)?.lv ?: return@forEach
-            shownRanks.find { (s, _) -> play.achievement > s }?.let { (_, v) ->
-                val ranks = detailedRanks.getOrPut(lvl.toInt()) { rankMap.mut }
+        val detailedRanks = HashMap<String, MutableMap<String, Int>>()
+        bestScores.forEach { score ->
+            val lvl = musicMapping[score.musicId]?.notes?.getOrNull(if (score.level == 10) 0 else score.level)?.lv ?: return@forEach
+            shownRanks.find { (s, _) -> score.achievement >= s }?.let { (_, v) ->
+                val ranks = detailedRanks.getOrPut(formatLevelBucket(lvl)) { rankMap.mut }
                 ranks[v] = ranks[v]!! + 1
             }
         }
 
         // Collapse detailed ranks to get non-detailed ranks map<rank, count>
         val ranks = shownRanks.associate { (_, v) -> v to 0 }.mut.also { ranks ->
-            plays.forEach { play ->
-                shownRanks.find { (s, _) -> play.achievement > s }?.let { (_, v) -> ranks[v] = ranks[v]!! + 1 }
+            bestScores.forEach { score ->
+                shownRanks.find { (s, _) -> score.achievement >= s }?.let { (_, v) -> ranks[v] = ranks[v]!! + 1 }
             }
         }
 

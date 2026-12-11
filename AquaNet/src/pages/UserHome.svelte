@@ -379,13 +379,17 @@
                 </span>
                 <span class={`rank-${getMult(r.achievement, game)[2].toString()[0]}`}>
                   <span class="rank-text">{("" + getMult(r.achievement, game)[2]).replace("p", "+")}</span>
-                  <span class="rank-num" use:tooltip={(r.achievement / 10000).toFixed(4)}>
-                    {
-                      rounding.value ?
-                        roundFloor(r.achievement, game, 1) :
-                        (r.achievement / 10000).toFixed(4)
-                    }%
-                  </span>
+                  {#if game === 'chu3'}
+                    <span class="rank-num chu3-score">{#each r.achievement.toLocaleString().split('') as ch}<span class:ch-sep={ch === ','} class:ch-digit={ch !== ','}>{ch}</span>{/each}</span>
+                  {:else}
+                    <span class="rank-num" use:tooltip={(r.achievement / 10000).toFixed(4)}>
+                      {
+                        rounding.value ?
+                          roundFloor(r.achievement, game, 1) :
+                          (r.achievement / 10000).toFixed(4)
+                      }%
+                    </span>
+                  {/if}
                 </span>
                 <span class:increased={r.afterRating - r.beforeRating > 0} class="dx-change">
                   {r.afterRating === r.beforeRating ? '-' : (r.afterRating - r.beforeRating).toFixed(0)}
@@ -547,8 +551,10 @@
 
     .trend
       height: 300px
+      min-height: 0
       width: 100%
       max-width: 790px
+      overflow: hidden
 
       position: relative
 
@@ -563,15 +569,21 @@
           opacity: 0.5
           user-select: none
 
+    .info-bottom
+      position: relative
+      z-index: 1
+
     @media (max-width: vars.$w-mobile)
       flex-direction: column
       max-height: unset
 
       .chart
-        flex: 0
+        flex: 0 0 auto
 
         .trend
+          height: 130px
           max-height: 130px
+          flex-shrink: 0
 
       .other-info
         > div
@@ -753,6 +765,19 @@
           min-width: 38px
         span.rank-num
           min-width: 60px
+          &.chu3-score
+            min-width: 84px
+            text-align: right
+
+            .ch-digit
+              display: inline-block
+              width: 0.58em
+              text-align: center
+
+            .ch-sep
+              display: inline-block
+              width: 0.28em
+              text-align: center
         span.dx-change
           min-width: 30px
 

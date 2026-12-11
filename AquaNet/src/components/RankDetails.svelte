@@ -7,7 +7,12 @@
 
   export let g: GenericGameSummary
 
-  const detail = Object.entries(g.detailedRanks).toSorted((a, b) => +b[0] - +a[0])
+  function levelSortValue(lv: string): number {
+    const plus = lv.endsWith("+") ? 0.5 : 0
+    return parseFloat(lv) + plus
+  }
+
+  const detail = Object.entries(g.detailedRanks).toSorted((a, b) => levelSortValue(b[0]) - levelSortValue(a[0]))
 </script>
 
 <div class="rank-detail-container fw-block" transition:slide>
@@ -27,7 +32,7 @@
       {#each detail as [level, rankMap]}
         <tr>
           <td>{level}</td>
-          {#each Object.values(rankMap) as count}<td>{count}</td>{/each}
+          {#each g.ranks as r}<td>{rankMap[r.name] ?? 0}</td>{/each}
         </tr>
       {/each}
     </tbody></table>
@@ -41,6 +46,7 @@
     > div
       margin: 1em auto
       max-width: 500px
+      overflow-x: auto
 
     table
       width: 100%
@@ -61,4 +67,12 @@
 
         &:first-child
           color: vars.$c-main
+
+      @media (max-width: vars.$w-mobile)
+        th:not(:first-child)
+          padding: 0.35em 0.15em
+
+        th, td
+          padding: 0.35em 0.15em
+          font-size: 0.85rem
 </style>

@@ -17,6 +17,13 @@
   if (top) split = split?.toSorted((a, b) => b.score - a.score).slice(0, top)
   if (split) console.log("Split", split)
 
+  const ratingValues = split
+    ?.map(p => p.ratingChange !== undefined ? Number(p.ratingChange) : NaN)
+    .filter(v => !Number.isNaN(v)) ?? []
+  const averageRating = ratingValues.length > 0
+    ? (ratingValues.reduce((sum, v) => sum + v, 0) / ratingValues.length).toFixed(2)
+    : null
+
   let mustResize = split && split.length > 12
 </script>
 
@@ -26,7 +33,12 @@
       <input type="checkbox">
     {/if}
 
-    <h2>{title}</h2>
+    <h2>
+      {title}
+      {#if averageRating !== null}
+        <span class="avg-rating">{averageRating}</span>
+      {/if}
+    </h2>
     <div class="rating-composition">
       {#each split as p}
         <div>
@@ -51,6 +63,13 @@
 
   .rating-composition-container
     position: relative
+
+    h2 .avg-rating
+      margin-left: 0.5em
+      font-size: 0.8em
+      font-weight: 500
+      color: vars.$c-good
+      font-variant-numeric: tabular-nums
 
     input
       width: 100%

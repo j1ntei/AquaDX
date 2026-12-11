@@ -21,6 +21,8 @@ data class TrendOut(val date: String, val rating: Int, val plays: Int)
 
 data class RankCount(val name: String, val count: Int)
 
+data class ChartBest(val musicId: Int, val level: Int, val achievement: Int)
+
 data class GenericGameSummary(
     val name: String,
 
@@ -32,7 +34,7 @@ data class GenericGameSummary(
     val ratingHighest: Int,
     val ratingNotGeneric: Bool,
     val ranks: List<RankCount>,
-    val detailedRanks: Map<Int, Map<String, Int>>,
+    val detailedRanks: Map<String, Map<String, Int>>,
     val maxCombo: Int,
     val fullCombo: Int,
     val allPerfect: Int,

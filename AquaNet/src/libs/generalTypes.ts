@@ -99,7 +99,7 @@ export interface GenericGameSummary {
   ratingHighest: number,
   ratingNotGeneric: boolean,
   ranks: RankCount[]
-  detailedRanks: { [key: number]: { [key: string]: number } }
+  detailedRanks: { [key: string]: { [key: string]: number } }
   maxCombo: number
   fullCombo: number
   allPerfect: number

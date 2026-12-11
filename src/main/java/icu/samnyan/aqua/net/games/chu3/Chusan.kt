@@ -12,6 +12,7 @@ import icu.samnyan.aqua.sega.chusan.model.Chu3UserPlaylogRepo
 import icu.samnyan.aqua.sega.chusan.model.userdata.Chu3UserData
 import icu.samnyan.aqua.sega.chusan.model.userdata.Chu3UserFavorite
 import icu.samnyan.aqua.sega.chusan.model.userdata.UserGameOption
+import icu.samnyan.aqua.sega.general.model.Card
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.support.TransactionTemplate
@@ -39,6 +40,11 @@ class Chusan(
 
     // Only show > AAA rank
     override val shownRanks = chu3Scores.filter { it.first >= 95 * 10000 }
+
+    override fun bestScoresForRanks(card: Card, plays: List<IGenericGamePlaylog>): List<ChartBest> =
+        userMusicRepo.findByUserCardExtId(card.extId)
+            .filter { it.scoreMax > 0 }
+            .map { ChartBest(it.musicId, it.level, it.scoreMax) }
     override val settableFields: Map<String, (Chu3UserData, String) -> Unit> by lazy { mapOf(
         "userName" to usernameCheck(false),
         "nameplateId" to { u, v -> u.nameplateId = v.int },

@@ -183,7 +183,7 @@ export function tooltip(element: HTMLElement, params: { text: string, dom: HTMLE
   }
 
   function mouseOver(event: MouseEvent) {
-    if (isFocus) return
+    if (isFocus || !window.matchMedia('(hover: hover)').matches) return
     div.innerHTML = p
     div.style.display = ''
     updatePosition(event)

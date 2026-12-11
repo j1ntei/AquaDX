@@ -27,9 +27,13 @@
         <div class="second-line">
           <span class={`rank-${p.rank[0]}`}>
             <span class="rank-text">{p.rank.replace("p", "+")}</span>
-            <span class="rank-num" use:tooltip={(p.score / 10000).toFixed(4)}>
-              {rounding.value ? roundFloor(p.score, game, 1) : (p.score / 10000).toFixed(4)}%
-            </span>
+            {#if game === 'chu3'}
+              <span class="rank-num chu3-score">{#each p.score.toLocaleString().split('') as ch}<span class:ch-sep={ch === ','} class:ch-digit={ch !== ','}>{ch}</span>{/each}</span>
+            {:else}
+              <span class="rank-num" use:tooltip={(p.score / 10000).toFixed(4)}>
+                {rounding.value ? roundFloor(p.score, game, 1) : (p.score / 10000).toFixed(4)}%
+              </span>
+            {/if}
           </span>
           {#if p.ratingChange !== undefined}
             <span class="dx-change">{ p.ratingChange }</span>
@@ -137,6 +141,19 @@
           min-width: 40px
         span.rank-num
           min-width: 60px
+          &.chu3-score
+            min-width: 82px
+            text-align: right
+
+            .ch-digit
+              display: inline-block
+              width: 0.58em
+              text-align: center
+
+            .ch-sep
+              display: inline-block
+              width: 0.28em
+              text-align: center
         span.dx-change
           margin-right: 0.5rem
           color: vars.$c-good
