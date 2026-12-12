@@ -6,13 +6,16 @@
   import type { GenericGameSummary } from "../libs/generalTypes";
 
   export let g: GenericGameSummary
+  export let game: string
 
   function levelSortValue(lv: string): number {
     const plus = lv.endsWith("+") ? 0.5 : 0
     return parseFloat(lv) + plus
   }
 
-  const detail = Object.entries(g.detailedRanks).toSorted((a, b) => levelSortValue(b[0]) - levelSortValue(a[0]))
+  let ranks: GenericGameSummary["detailedRanks"]
+  $: ranks = game === "chu3" ? { "16": {}, "15+": {}, ...g.detailedRanks } : g.detailedRanks
+  $: detail = Object.entries(ranks).toSorted((a, b) => levelSortValue(b[0]) - levelSortValue(a[0]))
 </script>
 
 <div class="rank-detail-container fw-block" transition:slide>

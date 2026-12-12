@@ -239,7 +239,7 @@
             </div>
           </div>
 
-          {#if Object.entries(d.user.detailedRanks).length > 0}
+          {#if game === "chu3" || Object.entries(d.user.detailedRanks).length > 0}
             <div class="info-bottom clickable" use:tooltip={t("UserHome.ShowRanksDetails")}
                  on:click={() => showDetailRank = !showDetailRank} role="button" tabindex="0"
                  on:keydown={e => e.key === "Enter" && (showDetailRank = !showDetailRank)}>
@@ -302,7 +302,7 @@
       </div>
     </div>
 
-    {#if showDetailRank}<RankDetails g={d.user}/>{/if}
+    {#if showDetailRank}<RankDetails g={d.user} {game}/>{/if}
 
     <div>
       <h2>{t('UserHome.PlayActivity')}</h2>

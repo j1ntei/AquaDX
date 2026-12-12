@@ -104,6 +104,7 @@ export const EN_REF_GENERAL = {
   'scoreTime.minutes': '${n}min ago',
   'scoreTime.hours': '${n}h ago',
   'scoreTime.days': '${n}d ago',
+  'songs.constant': 'Chart constant',
   'songs.category': 'Category',
   'songs.difficulty': 'Difficulty',
   'songs.name': 'Name',

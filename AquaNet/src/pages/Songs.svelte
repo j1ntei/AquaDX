@@ -78,6 +78,13 @@
 
 <svelte:window on:pageshow={event => { if (event.persisted) void updateFavorites() }} />
 
+{#snippet chartLabel(chart: Song['charts'][number])}
+  {chart.name} <b>{chart.label}</b>
+  {#if chart.level !== 10}
+    <span class="constant" title={t('songs.constant')}>{chart.value.toFixed(1)}</span>
+  {/if}
+{/snippet}
+
 {#snippet favoriteButton(item: Song)}
   {#if loggedIn}
     {@const id = Number(item.id)}
@@ -124,7 +131,7 @@
         {#each [...song.charts].reverse() as chart}
           <button class="level-{chart.level === 10 ? 5 : chart.level}" aria-pressed={chart === selected}
             on:click={() => switchChart(chart.level)}>
-            {chart.name} <b>{chart.label}</b>
+            {@render chartLabel(chart)}
           </button>
         {/each}
       </div>
@@ -204,7 +211,7 @@
                   {#if group === 'difficulty'}<small>{item.category}</small>{/if}
                 </div>
                 <div class="result">
-                  <span class="level-{chart.level === 10 ? 5 : chart.level}">{chart.name} {chart.label}</span>
+                  <span class="difficulty level-{chart.level === 10 ? 5 : chart.level}">{@render chartLabel(chart)}</span>
                   {#if loggedIn && !scoreError}
                     <ChuniScore loading={loadingScores} score={scores[item.id + ':' + chart.level]?.scoreMax} />
                   {/if}
@@ -361,11 +368,19 @@
         color: #111
         font-weight: bold
 
+  .constant
+    display: inline-block
+    border-left: 1px solid currentColor
+    margin-left: .35em
+    padding-left: .55em
+    line-height: 1
+    font-variant-numeric: tabular-nums
+
   .result
     display: grid
     justify-items: end
     gap: 4px
-    span
+    .difficulty
       display: block
       padding: 2px 6px
       font-size: .75rem
@@ -411,14 +426,16 @@
       align-items: center
       flex-wrap: wrap
       gap: 6px
-    .result span
-      max-width: 90px
+    .result .difficulty
       font-size: .68rem
     img
       width: 42px
     .tabs
       display: grid
-      grid-template-columns: repeat(2, 1fr)
+      grid-template-columns: repeat(2, minmax(0, 1fr))
+      button
+        padding: 12px 3px
+        font-size: clamp(.7rem, 3.35vw, .875rem)
       button:last-child:nth-child(odd)
         grid-column: span 2
     .hero h2

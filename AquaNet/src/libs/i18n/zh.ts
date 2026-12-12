@@ -117,6 +117,7 @@ const zhGeneral: typeof EN_REF_GENERAL = {
   'scoreTime.minutes': '${n}分钟前',
   'scoreTime.hours': '${n}小时前',
   'scoreTime.days': '${n}天前',
+  'songs.constant': '谱面定数',
   'songs.category': '分类',
   'songs.difficulty': '等级',
   'songs.name': '曲名',
