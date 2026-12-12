@@ -11,6 +11,7 @@ import icu.samnyan.aqua.sega.chusan.model.Chu3UserMusicDetailRepo
 import icu.samnyan.aqua.sega.chusan.model.Chu3UserPlaylogRepo
 import icu.samnyan.aqua.sega.chusan.model.userdata.Chu3UserData
 import icu.samnyan.aqua.sega.chusan.model.userdata.Chu3UserFavorite
+import icu.samnyan.aqua.sega.chusan.model.userdata.Chu3UserMisc
 import icu.samnyan.aqua.sega.chusan.model.userdata.UserGameOption
 import icu.samnyan.aqua.sega.general.model.Card
 import org.springframework.beans.factory.annotation.Autowired
@@ -45,6 +46,45 @@ class Chusan(
         userMusicRepo.findByUserCardExtId(card.extId)
             .filter { it.scoreMax > 0 }
             .map { ChartBest(it.musicId, it.level, it.scoreMax) }
+
+    data class SongRank(
+        val name: String,
+        val username: String,
+        val score: Int,
+        val fullCombo: Boolean,
+        val allJustice: Boolean
+    )
+
+    @API("song-ranking")
+    fun songRanking(@RP musicId: Int, @RP level: Int): List<SongRank> {
+        if (musicId < 0 || (level !in 0..4 && level != 10)) 400 - "Invalid chart"
+
+        return us.em.createNativeQuery("""
+            SELECT u.user_name, a.username, m.score_max, c.id,
+                   CASE WHEN m.is_full_combo THEN 1 ELSE 0 END,
+                   CASE WHEN m.is_all_justice THEN 1 ELSE 0 END
+            FROM chusan_user_music_detail m
+            JOIN chusan_user_data u ON m.user_id = u.id
+            JOIN sega_card c ON u.card_id = c.id
+            LEFT JOIN aqua_net_user a ON c.net_user_id = a.au_id
+            WHERE m.music_id = :musicId AND m.level = :level AND m.score_max > 0
+              AND NOT (c.ranking_banned OR COALESCE(a.opt_out_of_leaderboard, 0) OR c.status = 12)
+            ORDER BY m.score_max DESC, c.id
+        """.trimIndent())
+            .setParameter("musicId", musicId)
+            .setParameter("level", level)
+            .setMaxResults(100)
+            .exec.map { row ->
+                SongRank(
+                    name = row[0].toString(),
+                    username = row[1]?.toString() ?: "user${row[3]}",
+                    score = row[2]!!.int,
+                    fullCombo = row[4]!!.int == 1,
+                    allJustice = row[5]!!.int == 1
+                )
+            }
+    }
+
     override val settableFields: Map<String, (Chu3UserData, String) -> Unit> by lazy { mapOf(
         "userName" to usernameCheck(false),
         "nameplateId" to { u, v -> u.nameplateId = v.int },
@@ -156,6 +196,33 @@ class Chusan(
     @Autowired lateinit var transManager: PlatformTransactionManager
     private val trans by lazy { TransactionTemplate(transManager) }
     private val favoriteLocks = ConcurrentHashMap<Long, Any>()
+
+    @PostMapping("favorite-songs")
+    fun favoriteSongs(@RP token: String): List<Int> = us.jwt.auth(token) { user ->
+        rp.userMisc.findSingleByUser_Card_ExtId(user.ghostCard.extId)?.favMusic.orEmpty()
+    }
+
+    @PostMapping("favorite-song-set")
+    fun setFavoriteSong(@RP token: String, @RP musicId: Int, @RP isAdd: Boolean): List<Int> = us.jwt.auth(token) { user ->
+        if (musicId < 0) 400 - "Invalid music ID"
+
+        synchronized(favoriteLocks.computeIfAbsent(user.auId) { Any() }) {
+            trans.execute {
+                val player = userDataRepo.findByCard(user.ghostCard) ?: (404 - "Game data not found")
+                val misc = rp.userMisc.findSingleByUser(player) ?: Chu3UserMisc().apply { this.user = player }
+                val current = misc.favMusic
+                if (isAdd == (musicId in current)) return@execute current.toList()
+
+                val updated = if (isAdd) current + musicId else current.filterNot { it == musicId }
+                // IntegerListConverter stores semicolon-separated IDs in VARCHAR(1023).
+                if (updated.joinToString(";").length > 1023) 400 - "Favorite list is full"
+                misc.favMusic = updated.toMutableList()
+                rp.userMisc.save(misc)
+                cardService.updateCardTimestamp(user.ghostCard, name)
+                updated
+            }
+        }
+    }
 
     @PostMapping("user-favorite-set")
     fun userFavoriteSet(@RP token: String, @RP favType: Int, @RP itemKind: Int, @RP itemId: Int, @RP isAdd: Boolean) = us.jwt.auth(token) { user ->

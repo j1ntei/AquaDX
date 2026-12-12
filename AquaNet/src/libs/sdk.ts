@@ -246,7 +246,31 @@ export const CARD = {
     post('/api/v2/card/user-games', { username }),
 }
 
+export interface ChuniBest {
+  musicId: number
+  level: number
+  scoreMax: number
+  isFullCombo: boolean
+  isAllJustice: boolean
+}
+
+export interface ChuniRank {
+  name: string
+  username: string
+  score: number
+  fullCombo: boolean
+  allJustice: boolean
+}
+
 export const GAME = {
+  chuFavoriteSongs: (): Promise<number[]> =>
+    post('/api/v2/game/chu3/favorite-songs'),
+  setChuFavoriteSong: (musicId: number, isAdd: boolean): Promise<number[]> =>
+    post('/api/v2/game/chu3/favorite-song-set', { musicId, isAdd }),
+  chuScores: (username: string, musicIds: number[]): Promise<ChuniBest[]> =>
+    post('/api/v2/game/chu3/user-music-from-list', { username }, { json: musicIds }),
+  chuRanking: (musicId: number, level: number): Promise<ChuniRank[]> =>
+    post('/api/v2/game/chu3/song-ranking', { musicId, level }),
   trend: (username: string, game: GameName): Promise<TrendEntry[]> =>
     post(`/api/v2/game/${game}/trend`, { username }),
   photos: (page: number = 1, size: number = 12): Promise<PhotoPage> =>

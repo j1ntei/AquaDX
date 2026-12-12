@@ -116,6 +116,7 @@ export interface GenericGameSummary {
 }
 
 export interface MusicMeta {
+  genre?: string,
   name: string,
   composer: string,
   bpm: number,

@@ -24,22 +24,25 @@
     ? (ratingValues.reduce((sum, v) => sum + v, 0) / ratingValues.length).toFixed(2)
     : null
 
-  let mustResize = split && split.length > 12
+  const mustResize = split && split.length > 12
+  let expanded = false
 </script>
 
 {#if split && split.length > 0 && comp}
-  <div class="rating-composition-container" class:must-resize={mustResize}>
-    {#if mustResize}
-      <input type="checkbox">
-    {/if}
-
+  <div class="rating-composition-container">
     <h2>
-      {title}
-      {#if averageRating !== null}
-        <span class="avg-rating">{averageRating}</span>
+      {#if mustResize}
+        <button aria-expanded={expanded} on:click={() => expanded = !expanded}>
+          {title}
+          {#if averageRating !== null}<span class="avg-rating">{averageRating}</span>{/if}
+          <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
+        </button>
+      {:else}
+        {title}
+        {#if averageRating !== null}<span class="avg-rating">{averageRating}</span>{/if}
       {/if}
     </h2>
-    <div class="rating-composition">
+    <div class="rating-composition" class:collapsed={mustResize && !expanded}>
       {#each split as p}
         <div>
           <RatingCompSong {p} {game}/>
@@ -58,49 +61,32 @@
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr))
     gap: vars.$gap
 
-    overflow: hidden
-    transition: max-height 250ms
-
   .rating-composition-container
-    position: relative
+    container-type: inline-size
 
-    h2 .avg-rating
-      margin-left: 0.5em
+    button
+      padding: 0
+      border: none
+      background: none
+      color: inherit
+      font: inherit
+      width: 100%
+      text-align: left
+
+    .avg-rating
+      margin: 0 0.5em
       font-size: 0.8em
       font-weight: 500
       color: vars.$c-good
       font-variant-numeric: tabular-nums
 
-    input
-      width: 100%
-      height: 100%
-      position: absolute
-      z-index: 10
-
-      border: none
-      border-radius: 0
-      opacity: 0
-
-      transition: opacity 250ms
-
-  .rating-composition-container.must-resize
-    input
-      & ~ .rating-composition
-        max-height: 250px
-
-      & ~ h2::after
-        content: "▾"
-        margin-left: 0.5em
-      &:checked ~ h2::after
-        content: "▴"
-
-      &:checked
-        opacity: 0
-      &:checked ~ .rating-composition
-        max-height: 3000px
-
-      opacity: 1
-      background: linear-gradient(#0000 250px, rgb(28.35, 28.35, 28.35) 100%) /* for some reason the color.adjust doesn't work here so whatever */
-        
-    
+  // Show four complete rows and keep hidden links out of the tab order.
+  .collapsed > div:nth-child(n+13)
+    display: none
+  @container (width < 820px)
+    .collapsed > div:nth-child(n+9)
+      display: none
+  @container (width < 540px)
+    .collapsed > div:nth-child(n+5)
+      display: none
 </style>

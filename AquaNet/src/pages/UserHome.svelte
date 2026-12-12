@@ -365,7 +365,13 @@
           <div class:alt={i % 2 === 0}>
             <img src={`${DATA_HOST}/d/${game}/music/00${r.musicId.toString().padStart(6, '0').substring(2)}.png`} alt="" on:error={coverNotFound} />
             <div class="info">
-              <div>{r.name ?? t("UserHome.UnknownSong")}</div>
+              <div>
+                {#if game === "chu3"}
+                  <a href="/songs/{r.musicId}?level={r.level}">{r.name ?? t("UserHome.UnknownSong")}</a>
+                {:else}
+                  {r.name ?? t("UserHome.UnknownSong")}
+                {/if}
+              </div>
               <div>
                 {#if r.isAllPerfect || r.isAllJustice}
                   <img src="/assets/imgs/All Perfect.png" alt="All Perfect" />
@@ -413,7 +419,13 @@
             <div>
               <img src={`${DATA_HOST}/d/${game}/music/00${favoriteSongId.toString().padStart(6, '0').substring(2)}.png`} alt="" on:error={coverNotFound} />
               <div class="info">
-                <div class="song-title">{allMusics[favoriteSongId.toString()] ? allMusics[favoriteSongId.toString()].name : t("UserHome.UnknownSong")}</div>
+                <div class="song-title">
+                  {#if game === "chu3"}
+                    <a href="/songs/{favoriteSongId}">{allMusics[favoriteSongId]?.name ?? t("UserHome.UnknownSong")}</a>
+                  {:else}
+                    {allMusics[favoriteSongId]?.name ?? t("UserHome.UnknownSong")}
+                  {/if}
+                </div>
               </div>
             </div>
           {/each}

@@ -3,6 +3,7 @@
   import Welcome from "./pages/Welcome.svelte";
   import UserHome from "./pages/UserHome.svelte";
   import Home from "./pages/Home.svelte";
+  import Songs from "./pages/Songs.svelte";
   import Ranking from "./pages/Ranking.svelte";
   import { CARD, USER } from "./libs/sdk";
   import type { AquaNetUser } from "./libs/generalTypes";
@@ -43,11 +44,9 @@
       me = m
       CARD.userGames(me.username).then(game => {
         playedMai = !!game.mai2
-        recentGame = Object.keys(game)
-          .filter(k => !!game[k])
-          .sort((a, b) => {
-            return (new Date(game[b].lastLogin)) - (new Date(game[a].lastLogin))
-          })[0] ?? "mai2"
+        recentGame = Object.entries(game)
+          .filter(([, data]) => data)
+          .sort(([, a], [, b]) => Date.parse(b.lastLogin) - Date.parse(a.lastLogin))[0]?.[0] ?? "mai2"
       })
     }).catch(e => console.error(e))
   }
@@ -71,6 +70,7 @@
        role="button" tabindex="0">{t('navigation.maps').toLowerCase()}</div> -->
   <!-- kill me -->
   <a href={`/ranking/${recentGame}`}>{t('navigation.rankings').toLowerCase()}</a>
+  <a href="/songs">{t('navigation.songs').toLowerCase()}</a>
   {#if playedMai}
     <a href="/pictures">photo</a>
   {/if}
@@ -89,6 +89,8 @@
   <Route path="/support" component={Communities} />
   <Route path="/cards" component={LinkCard} />
   <Route path="/setup" component={SetupInstructions} />
+  <Route path="/songs" component={Songs} />
+  <Route path="/songs/:musicId" component={Songs} />
   <Route path="/ranking" component={Ranking} />
   <Route path="/ranking/:game" component={Ranking} />
   <Route path="/u/:username" component={UserHome} />
@@ -155,6 +157,8 @@
           display: none
 
     @media (max-width: vars.$w-mobile)
-      justify-content: center
+      padding: 0 12px
+      gap: 12px
+      font-size: min(1rem, 4vw)
 
 </style>
