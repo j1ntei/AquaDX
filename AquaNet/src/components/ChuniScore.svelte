@@ -27,11 +27,11 @@
     white-space: nowrap
 
   .grade
-    min-width: 40px
+    min-width: var(--grade-width, 40px)
     text-align: left
 
   .number
-    min-width: 82px
+    min-width: var(--number-width, 82px)
     text-align: right
     span
       display: inline-block

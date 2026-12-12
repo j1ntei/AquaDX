@@ -121,7 +121,7 @@ export interface MusicMeta {
   name: string,
   composer: string,
   bpm: number,
-  ver: number,
+  ver: number | string,
   notes: {
     lv: number
     designer: string

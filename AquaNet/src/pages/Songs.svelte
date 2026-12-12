@@ -1,18 +1,25 @@
 <script lang="ts">
+  import SongFilterPanel from "../components/SongFilterPanel.svelte"
   import ScoreTime from "../components/ScoreTime.svelte"
   import ChuniScore from "../components/ChuniScore.svelte"
   import ChuniMedal from "../components/ChuniMedal.svelte"
   import { DATA, GAME, USER, type ChuniBest } from '../libs/sdk'
-  import { catalog, chartFor, difficulties, folders, type Song } from '../libs/chuSongs'
+  import { catalog, chartFor, difficultyOptions, folders, loadPreferences, savePreferences, versionName, type Song } from '../libs/chuSongs'
   import { coverNotFound, title } from '../libs/ui'
   import { t } from '../libs/i18n'
 
   export let musicId = ''
   const params = new URLSearchParams(location.search)
   const loggedIn = USER.isLoggedIn()
-  let level = Number(params.get('level') ?? 3)
-  let group = 'category'
-  let sort = 'name'
+  const prefs = loadPreferences()
+  let chartLevel = Number(params.get('level') ?? 3)
+  let level = prefs.level
+  let group = prefs.group
+  let sort = prefs.sort
+  let filters = prefs.filters
+  let scoredFirst = prefs.scoredFirst
+  $: preferences = { level, group, sort, scoredFirst, filters }
+  $: if (!musicId) savePreferences(preferences)
   let query = ''
   let expanded: Record<string, boolean> = {}
   let songs: Song[] = []
@@ -64,14 +71,14 @@
   }
 
   $: song = songs.find(item => item.id === musicId)
-  $: selected = song && (chartFor(song, level) ?? song.charts[3])
+  $: selected = song && (chartFor(song, chartLevel) ?? song.charts[3])
   $: best = selected && scores[musicId + ':' + selected.level]
   $: ranking = selected && GAME.chuRanking(Number(musicId), selected.level)
-  $: groups = musicId ? [] : folders(songs, level, group, sort, query)
+  $: groups = musicId ? [] : folders(songs, query, preferences, scores)
   $: title(song?.music.name ?? t('navigation.songs'))
 
   function switchChart(index: number) {
-    level = index
+    chartLevel = index
     history.replaceState(null, '', '?level=' + index)
   }
 </script>
@@ -178,42 +185,68 @@
     <div class="filters">
       <input type="search" placeholder={t('songs.search')} aria-label={t('songs.search')} bind:value={query} on:input={() => expanded = {}} />
       <select aria-label={t('songs.difficulty')} bind:value={level}>
-        {#each [...difficulties].reverse() as name}
-          <option value={difficulties.indexOf(name)}>{name}</option>
+        {#each difficultyOptions as option}
+          <option value={option.value}>{option.label}</option>
         {/each}
       </select>
       <label>{t('songs.group')}
         <select bind:value={group}>
           <option value="category">{t('songs.category')}</option>
+          <option value="version">{t('songs.version')}</option>
           <option value="difficulty">{t('songs.difficulty')}</option>
         </select>
       </label>
       <label>{t('songs.sort')}
         <select bind:value={sort}>
           <option value="category">{t('songs.category')}</option>
+          <option value="version">{t('songs.version')}</option>
           <option value="difficulty">{t('songs.difficulty')}</option>
           <option value="name">{t('songs.name')}</option>
+          <option value="score">{t('songs.score')}</option>
         </select>
       </label>
     </div>
-    {#if loggedIn && !scoreError}<small class="caption">{t('songs.best')}</small>{/if}
+    <SongFilterPanel {songs} bind:filters />
+    {#if loggedIn && !scoreError}
+      <div class="score-options">
+        <label>
+          <input type="checkbox" role="switch" checked={sort === 'score' || scoredFirst}
+            disabled={sort === 'score'} on:change={e => scoredFirst = e.currentTarget.checked} />
+          {t('songs.scoredFirst')}
+        </label>
+        <small>{t('songs.best')}</small>
+      </div>
+    {/if}
     {#each groups as [key, rows] (key)}
       {@const open = expanded[key] ?? !!query.trim()}
       <details {open} on:toggle={event => expanded[key] = event.currentTarget.open}>
-        <summary>{key} <small>{rows.length}</small></summary>
+        <summary>{group === 'version' ? versionName(key) : key} <small>{rows.length}</small></summary>
         {#if open}
-          {#each rows as {song: item, chart}}
+          {#each rows as {song: item, chart, record} (item.id + ':' + chart.level)}
             <div class="song-row">
               <a class="track" href="/songs/{item.id}?level={chart.level}">
-                <img loading="lazy" src={item.cover} alt="" on:error={coverNotFound} />
+                <img class="jacket" loading="lazy" src={item.cover} alt="" on:error={coverNotFound} />
                 <div class="track-info">
                   <b>{item.music.name}</b>
-                  {#if group === 'difficulty'}<small>{item.category}</small>{/if}
+                  {#if group === 'version'}
+                    <small>{item.category}</small>
+                  {:else if sort === 'version'}
+                    <small>{group === 'difficulty' ? item.category + ' · ' : ''}{versionName(item.version)}</small>
+                  {:else if group === 'difficulty'}
+                    <small>{item.category}</small>
+                  {/if}
                 </div>
                 <div class="result">
                   <span class="difficulty level-{chart.level === 10 ? 5 : chart.level}">{@render chartLabel(chart)}</span>
                   {#if loggedIn && !scoreError}
-                    <ChuniScore loading={loadingScores} score={scores[item.id + ':' + chart.level]?.scoreMax} />
+                    <div class="list-score">
+                      {#if record}
+                        <div class="medal">
+                          <ChuniMedal score={record.scoreMax} fullCombo={record.isFullCombo} allJustice={record.isAllJustice} />
+                        </div>
+                      {/if}
+                      <ChuniScore loading={loadingScores} score={record?.scoreMax} />
+                    </div>
                   {/if}
                 </div>
               </a>
@@ -262,7 +295,7 @@
     color: vars.$c-main
     font-size: .875rem
 
-  input, select
+  .filters input, .filters select
     min-width: 0
     height: 44px
     padding: 0 12px
@@ -284,9 +317,41 @@
     small
       float: right
 
-  .caption
-    text-align: right
-    margin-right: 16px
+  .score-options
+    display: flex
+    align-items: center
+    justify-content: space-between
+    gap: 8px
+    padding-right: 8px
+
+    label
+      display: flex
+      align-items: center
+      gap: 8px
+      min-height: 36px
+
+    input
+      width: 36px
+      height: 20px
+      border-radius: 12px
+      padding: 2px
+      &::before
+        content: ""
+        display: block
+        width: 14px
+        height: 14px
+        border-radius: 50%
+        background: vars.$c-main
+        transition: transform 150ms
+      &:checked::before
+        transform: translateX(16px)
+        background: vars.$c-bg
+      &:disabled
+        opacity: .65
+        cursor: default
+      &:focus-visible
+        outline: 2px solid vars.$c-main
+        outline-offset: 3px
 
   .song-row, .song-title
     display: flex
@@ -347,6 +412,16 @@
     width: 56px
     aspect-ratio: 1
     border-radius: 8px
+
+  .list-score
+    display: flex
+    align-items: center
+    gap: 6px
+    .medal
+      display: flex
+      zoom: .8
+      &:empty
+        display: none
 
   .hero
     margin: 12px 0
@@ -419,14 +494,21 @@
       grid-template-columns: auto 1fr
       row-gap: 4px
       padding-right: 0
-      img
+      .jacket
         grid-row: span 2
+    .list-score
+      --grade-width: 2.5em
+      --number-width: 4.7em
+      gap: 4px
+      .medal
+        zoom: .75
     .result
       display: flex
       align-items: center
       flex-wrap: wrap
       gap: 6px
     .result .difficulty
+      padding-inline: 4px
       font-size: .68rem
     img
       width: 42px
