@@ -62,7 +62,8 @@ export interface ConfirmProps {
 export interface GenericGamePlaylog {
   musicId: number
   level: number
-  playDate: string
+  playDate?: string | null
+  userPlayDate?: string | null
   achievement: number
   maxCombo: number
   totalCombo: number

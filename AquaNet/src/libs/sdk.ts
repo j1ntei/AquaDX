@@ -247,6 +247,7 @@ export const CARD = {
 }
 
 export interface ChuniBest {
+  achievedAt?: string | null
   musicId: number
   level: number
   scoreMax: number
@@ -255,6 +256,7 @@ export interface ChuniBest {
 }
 
 export interface ChuniRank {
+  achievedAt?: string | null
   name: string
   username: string
   score: number
@@ -267,6 +269,8 @@ export const GAME = {
     post('/api/v2/game/chu3/favorite-songs'),
   setChuFavoriteSong: (musicId: number, isAdd: boolean): Promise<number[]> =>
     post('/api/v2/game/chu3/favorite-song-set', { musicId, isAdd }),
+  chuSongBest: (musicId: number): Promise<ChuniBest[]> =>
+    post('/api/v2/game/chu3/song-best', { musicId }),
   chuScores: (username: string, musicIds: number[]): Promise<ChuniBest[]> =>
     post('/api/v2/game/chu3/user-music-from-list', { username }, { json: musicIds }),
   chuRanking: (musicId: number, level: number): Promise<ChuniRank[]> =>

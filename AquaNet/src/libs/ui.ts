@@ -179,7 +179,9 @@ export function tooltip(element: HTMLElement, params: { text: string, dom: HTMLE
 
   function updatePosition(event: MouseEvent) {
     div.style.top = `${event.pageY + 10}px`
-    div.style.left = `${event.pageX - div.clientWidth / 2 + 5}px`
+    const left = event.clientX - div.clientWidth / 2 + 5
+    const maxLeft = document.documentElement.clientWidth - div.clientWidth - 8
+    div.style.left = `${window.scrollX + Math.max(8, Math.min(left, maxLeft))}px`
   }
 
   function mouseOver(event: MouseEvent) {
@@ -201,6 +203,7 @@ export function tooltip(element: HTMLElement, params: { text: string, dom: HTMLE
 
   return {
     destroy() {
+      if (isFocus) mouseLeave()
       element.removeEventListener('mouseover', mouseOver)
       element.removeEventListener('mouseleave', mouseLeave)
       element.removeEventListener('mousemove', updatePosition)

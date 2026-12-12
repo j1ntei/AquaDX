@@ -20,6 +20,7 @@
   import Icon from "@iconify/svelte";
   import { countryCodeToEmoji, GAME_TITLE, t } from "../libs/i18n";
   import RankDetails from "../components/RankDetails.svelte";
+  import ScoreTime from "../components/ScoreTime.svelte";
   import RatingComposition from "../components/RatingComposition.svelte";
   import useLocalStorage from "../libs/hooks/useLocalStorage.svelte";
   import Line from "../components/chart/Line.svelte";
@@ -365,12 +366,15 @@
           <div class:alt={i % 2 === 0}>
             <img src={`${DATA_HOST}/d/${game}/music/00${r.musicId.toString().padStart(6, '0').substring(2)}.png`} alt="" on:error={coverNotFound} />
             <div class="info">
-              <div>
-                {#if game === "chu3"}
-                  <a href="/songs/{r.musicId}?level={r.level}">{r.name ?? t("UserHome.UnknownSong")}</a>
-                {:else}
-                  {r.name ?? t("UserHome.UnknownSong")}
-                {/if}
+              <div class="recent-title">
+                <div>
+                  {#if game === "chu3"}
+                    <a href="/songs/{r.musicId}?level={r.level}">{r.name ?? t("UserHome.UnknownSong")}</a>
+                  {:else}
+                    {r.name ?? t("UserHome.UnknownSong")}
+                  {/if}
+                </div>
+                <ScoreTime value={r.userPlayDate || r.playDate} />
               </div>
               <div>
                 {#if r.isAllPerfect || r.isAllJustice}
@@ -691,6 +695,10 @@
         max-width: 100%
         box-sizing: border-box
 
+        @media (max-width: vars.$w-mobile)
+          gap: 8px
+          padding-right: 6px
+
         img
           width: 50px
           height: 50px
@@ -705,13 +713,21 @@
           align-items: center
           overflow: hidden
 
-          // Limit song name to one line
-          > div:first-child
+          .recent-title
             flex: 1
             min-width: 0
-            overflow: hidden
-            text-overflow: ellipsis
-            white-space: nowrap
+
+            > div
+              overflow: hidden
+              text-overflow: ellipsis
+              white-space: nowrap
+
+            @media (max-width: vars.$w-mobile)
+              display: flex
+              align-items: center
+              justify-content: space-between
+              width: 100%
+              gap: 6px
 
           // Make song score and rank not wrap
           > div:last-child
@@ -735,7 +751,9 @@
             > div:last-child
               display: flex
               justify-content: space-between
-              gap: 10px
+              width: 100%
+              gap: 4px
+              font-size: .875rem
 
               .lv
                 margin-right: auto
@@ -792,6 +810,18 @@
               text-align: center
         span.dx-change
           min-width: 30px
+
+        @media (max-width: 360px)
+          span.rank-num.chu3-score
+            min-width: 0
+          span.rank-text
+            min-width: 0
+            margin-right: 4px
+          span.dx-change
+            min-width: 0
+          .lv
+            min-width: 24px
+            padding: 0 2px
 
       span.increased
         &:before

@@ -1,5 +1,6 @@
 package icu.samnyan.aqua.net.games.chu3
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import ext.*
 import icu.samnyan.aqua.net.db.AquaUserServices
 import icu.samnyan.aqua.net.games.*
@@ -47,12 +48,49 @@ class Chusan(
             .filter { it.scoreMax > 0 }
             .map { ChartBest(it.musicId, it.level, it.scoreMax) }
 
+    // A later play or a medal upgrade need not be the play that set the best score.
+    private val achievedAtSql = """
+        (SELECT MIN(COALESCE(p.user_play_date, p.play_date))
+         FROM chusan_user_playlog p
+         WHERE p.user_id = m.user_id AND p.music_id = m.music_id
+           AND p.level = m.level AND p.score = m.score_max)
+    """.trimIndent()
+
+    data class SongBest(
+        val musicId: Int,
+        val level: Int,
+        val scoreMax: Int,
+        @get:JsonProperty("isFullCombo") val isFullCombo: Boolean,
+        @get:JsonProperty("isAllJustice") val isAllJustice: Boolean,
+        val achievedAt: String?
+    )
+
+    @PostMapping("song-best")
+    fun songBest(@RP token: String, @RP musicId: Int): List<SongBest> = us.jwt.auth(token) { user ->
+        if (musicId < 0) 400 - "Invalid music ID"
+        us.em.createNativeQuery("""
+            SELECT m.level, m.score_max,
+                   CASE WHEN m.is_full_combo THEN 1 ELSE 0 END,
+                   CASE WHEN m.is_all_justice THEN 1 ELSE 0 END,
+                   $achievedAtSql
+            FROM chusan_user_music_detail m
+            JOIN chusan_user_data u ON m.user_id = u.id
+            WHERE u.card_id = :cardId AND m.music_id = :musicId AND m.score_max > 0
+        """.trimIndent())
+            .setParameter("cardId", user.ghostCard.id)
+            .setParameter("musicId", musicId)
+            .exec.map { row ->
+                SongBest(musicId, row[0]!!.int, row[1]!!.int, row[2]!!.int == 1, row[3]!!.int == 1, row[4]?.toString())
+            }
+    }
+
     data class SongRank(
         val name: String,
         val username: String,
         val score: Int,
         val fullCombo: Boolean,
-        val allJustice: Boolean
+        val allJustice: Boolean,
+        val achievedAt: String?
     )
 
     @API("song-ranking")
@@ -62,7 +100,8 @@ class Chusan(
         return us.em.createNativeQuery("""
             SELECT u.user_name, a.username, m.score_max, c.id,
                    CASE WHEN m.is_full_combo THEN 1 ELSE 0 END,
-                   CASE WHEN m.is_all_justice THEN 1 ELSE 0 END
+                   CASE WHEN m.is_all_justice THEN 1 ELSE 0 END,
+                   $achievedAtSql
             FROM chusan_user_music_detail m
             JOIN chusan_user_data u ON m.user_id = u.id
             JOIN sega_card c ON u.card_id = c.id
@@ -80,7 +119,8 @@ class Chusan(
                     username = row[1]?.toString() ?: "user${row[3]}",
                     score = row[2]!!.int,
                     fullCombo = row[4]!!.int == 1,
-                    allJustice = row[5]!!.int == 1
+                    allJustice = row[5]!!.int == 1,
+                    achievedAt = row[6]?.toString()
                 )
             }
     }

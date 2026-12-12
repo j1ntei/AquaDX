@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ScoreTime from "../components/ScoreTime.svelte"
   import ChuniScore from "../components/ChuniScore.svelte"
   import ChuniMedal from "../components/ChuniMedal.svelte"
   import { DATA, GAME, USER, type ChuniBest } from '../libs/sdk'
@@ -54,10 +55,10 @@
 
   if (loggedIn) {
     void updateFavorites()
-    Promise.all([USER.me(), music]).then(([user, data]) => {
-      const ids = musicId ? [Number(musicId)] : Object.keys(data).map(Number)
-      return GAME.chuScores(user.username, ids)
-    }).then(rows => {
+    const request = musicId
+      ? GAME.chuSongBest(Number(musicId))
+      : Promise.all([USER.me(), music]).then(([user, data]) => GAME.chuScores(user.username, Object.keys(data).map(Number)))
+    request.then(rows => {
       scores = Object.fromEntries(rows.map(row => [row.musicId + ':' + row.level, row]))
     }).catch(() => scoreError = true).finally(() => loadingScores = false)
   }
@@ -129,7 +130,10 @@
       </div>
       {#if loggedIn && !scoreError}
         <header class="personal">
-          <span>{t('songs.best')}</span>
+          <div>
+            {t('songs.best')}
+            <ScoreTime value={best?.achievedAt} />
+          </div>
           <div class="achievement">
             <ChuniMedal score={best?.scoreMax} fullCombo={best?.isFullCombo} allJustice={best?.isAllJustice} />
             <ChuniScore loading={loadingScores} score={best?.scoreMax} />
@@ -144,7 +148,10 @@
           {#each rows as row}
             <a class="rank" href="/u/{encodeURIComponent(row.username)}/chu3">
               <small>#{rows.findIndex(r => r.score === row.score) + 1}</small>
-              <span>{row.name}</span>
+              <div class="player">
+                {row.name}
+                <ScoreTime value={row.achievedAt} />
+              </div>
               <div class="achievement">
                 <ChuniMedal score={row.score} fullCombo={row.fullCombo} allJustice={row.allJustice} />
                 <ChuniScore score={row.score} />
@@ -319,14 +326,14 @@
   summary:hover, .song-row:hover, .rank:hover
     background: vars.$ov-lighter
 
-  .track-info, .rank span
+  .track-info, .player
     flex: 1
     min-width: 0
 
   .track-info small, .track-info b
     display: block
 
-  .track-info b, .rank span
+  .track-info b, .player
     color: vars.$c-main
 
   img
