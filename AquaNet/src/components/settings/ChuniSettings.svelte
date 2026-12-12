@@ -39,7 +39,8 @@
   type NumericUserBoxField = Exclude<keyof UserBox, "userName">
   // Available (unlocked) options for each kind of item
   // In allItems: 'namePlate', 'frame', 'trophy', 'mapIcon', 'systemVoice', 'avatarAccessory'
-  let allItems: Record<string, Record<string, { name?: string | number; style?: number }>> = {}
+  type ItemMeta = { name?: string | number; style?: number; category?: number; priority?: number; sortName?: string }
+  let allItems: Record<string, Record<string, ItemMeta>> = {}
   let iKinds = { namePlate: 1, frame: 2, trophy: 3, trophySub1: 4, trophySub2: 5, mapIcon: 8, systemVoice: 9, avatarAccessory: 11, stage: 13 }
   const favCollectionKinds: Record<string, number> = { namePlate: 1, trophy: 3, mapIcon: 8, systemVoice: 9, stage: 13 }
   const TROPHY_TIERS = ["normal", "bronze", "silver", "gold", "platinum", "rainbow", "special"] as const
@@ -67,12 +68,44 @@
       default: return "special"
     }
   }
+
+  // Compare displayed rarities across the full catalog, including locked titles.
+  function findSongTitles(trophies: Record<string, ItemMeta>) {
+    const firstTier = new Map<string, TrophyTier>()
+    const songTitles = new Set<string>()
+    for (const entry of Object.values(trophies)) {
+      const name = resolveItemName(entry, "")
+      if (!name || entry.style == null) continue
+      const tier = getTrophyTier(entry.style)
+      if (!firstTier.has(name)) firstTier.set(name, tier)
+      else if (firstTier.get(name) !== tier) songTitles.add(name)
+    }
+    return songTitles
+  }
+
+  const trophyCategories = [
+    { value: "regular", label: t("userbox.picker.regularTitles") },
+    { value: "song", label: t("userbox.picker.songTitles") },
+  ]
+  $: songTitles = findSongTitles(allItems?.trophy ?? {})
+
+  function characterCategories(catalog: typeof allItems, owned: UserCharacter[]) {
+    const ids = new Set(owned.map(c => catalog.chara?.[c.characterId]?.category))
+    const categories = Object.entries(catalog.charaCategory ?? {})
+      .filter(([key]) => ids.has(Number(key)))
+      .sort(([, a], [, b]) => (a.priority ?? 0) - (b.priority ?? 0)
+        || String(a.sortName ?? a.name).localeCompare(String(b.sortName ?? b.name), "ja"))
+      .map(([key, entry]) => ({ value: key, label: resolveItemName(entry, key) }))
+    return categories
+  }
+
   // In userbox: 'nameplateId', 'frameId', 'trophyId', 'mapIconId', 'voiceId', 'avatar{Wear/Head/Face/Skin/Item/Front/Back}'
   let userbox: UserBox
   let avatarKinds = ['Wear', 'Head', 'Face', 'Skin', 'Item', 'Front', 'Back'] as const
   // iKey should match allItems keys, and ubKey should match userbox keys
   let userItems: { iKey: string, ubKey: NumericUserBoxField, items: UserItem[], favItemKind: number | null }[] = []
   let characters: UserCharacter[] = []
+  $: charCategories = characterCategories(allItems ?? {}, characters)
   let favorites: UserFavorite[] = []
   let favoritesLoaded = false
   let busyFavoriteKey: string | null = null
@@ -492,9 +525,11 @@
         label={ts("userbox.characterId")}
         items={characters.map((c) => ({
           id: c.characterId,
+          category: allItems.chara?.[c.characterId]?.category?.toString(),
           name: resolveItemName(allItems.chara?.[c.characterId], t("userbox.picker.unknownCharacter", { id: c.characterId })),
           ddsKey: `characterThumbnail:${c.characterId.toString().padStart(6, "0")}`,
         }))}
+        categoryOptions={charCategories}
         selectedId={userbox.characterId}
         disabled={!!submitting}
         layout={useAquaBox ? "grid-square" : "list"}
@@ -526,6 +561,7 @@
               id: option.itemId,
               name,
               group: tier,
+              category: songTitles.has(name) ? "song" : "regular",
               badgeLabel: t(`userbox.trophyRarity.${tier}`),
               badgeClass: `rarity-${tier}`,
             }
@@ -543,6 +579,7 @@
           layout={iKey === "namePlate" && useAquaBox ? "grid-wide" : "list"}
           pageSize={iKey === "namePlate" && useAquaBox ? 16 : 50}
           ddsReader={iKey === "namePlate" && useAquaBox ? DDSreader : undefined}
+          categoryOptions={iKey === "trophy" ? trophyCategories : []}
           filterOptions={iKey === "trophy" ? trophyFilterOptions : []}
           favoriteIds={favoritesLoaded && favItemKind !== null ? (favMap.get(`1:${favItemKind}`) ?? emptyFavSet) : null}
           favoriteLimit={favoritesLoaded && favItemKind !== null ? 30 : 0}

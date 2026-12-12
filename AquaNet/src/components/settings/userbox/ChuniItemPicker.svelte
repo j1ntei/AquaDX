@@ -10,6 +10,7 @@
     id: number;
     name: string;
     group?: string;
+    category?: string;
     badgeLabel?: string;
     badgeClass?: string;
     ddsKey?: string;
@@ -25,6 +26,7 @@
   export let pageSize: number = 50;
   export let layout: "list" | "grid-wide" | "grid-square" = "list";
   export let ddsReader: DDS | undefined = undefined;
+  export let categoryOptions: { value: string; label: string }[] = [];
   export let filterOptions: { value: string; label: string }[] = [];
   export let onSelect: (id: number) => void;
   export let onToggleFavorite: ((id: number, isAdd: boolean) => void) | null = null;
@@ -34,6 +36,7 @@
   let open = false;
   let search = "";
   let selectedGroup = "";
+  let selectedCategory = "";
   let favoritesOnly = false;
   let page = 1;
   let pendingFocus = false;
@@ -57,10 +60,11 @@
   $: normalizedQuery = open ? search.trim().toLowerCase() : "";
   $: filtered = !open
     ? []
-    : !normalizedQuery && !selectedGroup && !(favoritesOnly && favoriteIds)
+    : !normalizedQuery && !selectedCategory && !selectedGroup && !(favoritesOnly && favoriteIds)
       ? items
       : items.filter((item) => {
           if (favoritesOnly && favoriteIds && !favoriteIds.has(item.id)) return false;
+          if (selectedCategory && item.category !== selectedCategory) return false;
           if (selectedGroup && item.group !== selectedGroup) return false;
           if (!normalizedQuery) return true;
           return item.name.toLowerCase().includes(normalizedQuery) || String(item.id).includes(normalizedQuery);
@@ -161,6 +165,19 @@
           placeholder={t("userbox.picker.search")}
           aria-label={`${label} ${t("userbox.picker.search")}`}
         />
+        {#if categoryOptions.length > 0}
+          <select
+            class="category-filter"
+            bind:value={selectedCategory}
+            on:change={resetPagination}
+            aria-label={`${label} ${t("userbox.picker.allCategories")}`}
+          >
+            <option value="">{t("userbox.picker.allCategories")}</option>
+            {#each categoryOptions as opt (opt.value)}
+              <option value={opt.value}>{opt.label}</option>
+            {/each}
+          </select>
+        {/if}
         {#if filterOptions.length > 0}
           <select
             class="group-filter"
@@ -438,6 +455,12 @@
   input
     flex: 1 1 180px
     min-width: 0
+
+  .category-filter
+    flex: 1 1 210px
+    min-width: 0
+    max-width: 100%
+    text-overflow: ellipsis
 
   .group-filter
     flex-shrink: 0
