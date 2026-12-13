@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { emptyFilters, filterOptions, levelOptions, versionName, type Song, type SongFilters } from '../libs/chuSongs'
+  import { constantOptions, emptyFilters, filterOptions, levelOptions, rangeValue, versionName, type Song, type SongFilters } from '../libs/chuSongs'
   import { t } from '../libs/i18n'
 
   export let songs: Song[]
@@ -7,17 +7,24 @@
 
   let open = false
   $: options = filterOptions(songs)
+  $: range = filters.byConstant ? filters.constant : filters
+  $: levels = filters.byConstant ? constantOptions : levelOptions
   $: active = [
-    ...(filters.min || filters.max ? [(filters.min || '1') + ' – ' + (filters.max || '16')] : []),
+    ...(range.min || range.max ? [range.min && range.max
+      ? range.min + ' – ' + range.max
+      : range.min ? '≥ ' + range.min : '≤ ' + range.max] : []),
     ...filters.genres,
     ...filters.versions.map(versionName),
   ]
 
   function changeBound(bound: 'min' | 'max', value: string) {
-    filters[bound] = value
-    if (filters.min && filters.max && levelOptions.indexOf(filters.min) > levelOptions.indexOf(filters.max)) {
-      filters[bound === 'min' ? 'max' : 'min'] = value
+    const next = { min: range.min, max: range.max, [bound]: value }
+    const numeric = (level: string) => rangeValue(level, filters.byConstant)
+    if (next.min && next.max && numeric(next.min) > numeric(next.max)) {
+      next[bound === 'min' ? 'max' : 'min'] = value
     }
+    if (filters.byConstant) filters.constant = next
+    else filters = { ...filters, ...next }
   }
 </script>
 
@@ -34,16 +41,19 @@
   {#if open}
     <div class="panel">
       <fieldset>
-        <legend>{t('songs.range')}</legend>
+        <div class="mode">
+          <button type="button" aria-pressed={!filters.byConstant} on:click={() => filters.byConstant = false}>{t('songs.range')}</button>
+          <button type="button" aria-pressed={filters.byConstant} on:click={() => filters.byConstant = true}>{t('songs.constant')}</button>
+        </div>
         <div class="range">
-          <select aria-label={t('songs.min')} value={filters.min} on:change={e => changeBound('min', e.currentTarget.value)}>
+          <select aria-label={t(filters.byConstant ? 'songs.minConstant' : 'songs.min')} value={range.min} on:change={e => changeBound('min', e.currentTarget.value)}>
             <option value="">{t('songs.any')}</option>
-            {#each levelOptions as level}<option value={level}>{level}</option>{/each}
+            {#each levels as level}<option value={level}>{level}</option>{/each}
           </select>
           <span>–</span>
-          <select aria-label={t('songs.max')} value={filters.max} on:change={e => changeBound('max', e.currentTarget.value)}>
+          <select aria-label={t(filters.byConstant ? 'songs.maxConstant' : 'songs.max')} value={range.max} on:change={e => changeBound('max', e.currentTarget.value)}>
             <option value="">{t('songs.any')}</option>
-            {#each levelOptions as level}<option value={level}>{level}</option>{/each}
+            {#each levels as level}<option value={level}>{level}</option>{/each}
           </select>
         </div>
       </fieldset>
@@ -107,6 +117,14 @@
     margin: 0
     min-width: 0
 
+  .mode
+    display: flex
+    gap: 4px
+    margin-bottom: 8px
+    button[aria-pressed=true]
+      color: vars.$c-main
+      border-color: vars.$c-main
+
   legend
     color: vars.$c-main
     font-weight: bold
@@ -148,6 +166,10 @@
     label
       font-size: .78rem
       min-height: 40px
+    .mode button
+      flex: 1
+      padding: 4px
+      font-size: .8rem
     .range select
       flex: 1
 </style>

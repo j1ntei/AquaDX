@@ -65,8 +65,18 @@ export function chartFor(song: Song, level: number) {
 export const levelOptions = Array.from({ length: 16 }, (_, i) => i + 1)
   .flatMap(n => n >= 9 && n < 16 ? [String(n), n + '+'] : [String(n)])
 
+export const constantOptions = Array.from({ length: 151 }, (_, i) => ((160 - i) / 10).toFixed(1))
+
+export function rangeValue(value: string, byConstant: boolean) {
+  return byConstant ? Number(value) : levelOptions.indexOf(value)
+}
+
 export function emptyFilters() {
-  return { min: '', max: '', genres: [] as string[], versions: [] as string[] }
+  return {
+    min: '', max: '',
+    byConstant: false, constant: { min: '', max: '' },
+    genres: [] as string[], versions: [] as string[],
+  }
 }
 
 export type SongFilters = ReturnType<typeof emptyFilters>
@@ -89,6 +99,11 @@ export function loadPreferences(): Preferences {
       filters: {
         min: levelOptions.includes(filters.min) ? filters.min : '',
         max: levelOptions.includes(filters.max) ? filters.max : '',
+        byConstant: filters.byConstant === true,
+        constant: {
+          min: constantOptions.includes(filters.constant?.min) ? filters.constant.min : '',
+          max: constantOptions.includes(filters.constant?.max) ? filters.constant.max : '',
+        },
         genres: strings(filters.genres),
         versions: strings(filters.versions),
       },
@@ -122,8 +137,9 @@ export function folders(songs: Song[], query: string, prefs: Preferences, scores
   type Row = { song: Song, chart: Song['charts'][number], record?: ChuniBest }
   const groups = new Map<string, Row[]>()
   const term = normalize(query)
-  const min = levelOptions.indexOf(filters.min)
-  const max = levelOptions.indexOf(filters.max)
+  const range = filters.byConstant ? filters.constant : filters
+  const min = range.min ? rangeValue(range.min, filters.byConstant) : -Infinity
+  const max = range.max ? rangeValue(range.max, filters.byConstant) : Infinity
   for (const song of songs) {
     if (!song.search.includes(term)) continue
     if (filters.genres.length && !filters.genres.includes(song.music.genre || 'Other')) continue
@@ -135,9 +151,10 @@ export function folders(songs: Song[], query: string, prefs: Preferences, scores
       : [chartFor(song, level)]
     for (const chart of charts) {
       if (!chart) continue
-      if (min >= 0 || max >= 0) {
-        const index = levelOptions.indexOf(chart.folder)
-        if (index < 0 || index < min || (max >= 0 && index > max)) continue
+      if (range.min || range.max) {
+        if (song.special) continue
+        const value = filters.byConstant ? chart.value : levelOptions.indexOf(chart.folder)
+        if (value < min || value > max) continue
       }
       const key = song.special ? worldsEnd :
         group === 'version' ? song.version :

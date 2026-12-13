@@ -108,6 +108,8 @@ export const EN_REF_GENERAL = {
   'songs.version': 'Version',
   'songs.filters': 'Filters',
   'songs.clear': 'Clear filters',
+  'songs.minConstant': 'Minimum constant',
+  'songs.maxConstant': 'Maximum constant',
   'songs.range': 'Level range',
   'songs.min': 'Minimum level',
   'songs.max': 'Maximum level',

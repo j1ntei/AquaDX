@@ -121,6 +121,8 @@ const zhGeneral: typeof EN_REF_GENERAL = {
   'songs.version': '版本',
   'songs.filters': '筛选',
   'songs.clear': '清除筛选',
+  'songs.minConstant': '最低定数',
+  'songs.maxConstant': '最高定数',
   'songs.range': '等级范围',
   'songs.min': '最低等级',
   'songs.max': '最高等级',
